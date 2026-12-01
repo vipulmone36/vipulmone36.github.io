@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Waste Wizard" />
+  <title>Brookline Waste Wizard (Built with Gemini)</title>
+
+  <!-- Inline App Icon for iOS/Android Home Screen -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232563eb'/%3E%3Cpath d='M90 42l22 38H68l22-38zm-36 62l-16 28h46v-28H54zm72 0h-30v28h46l-16-28z' fill='white'/%3E%3C/svg%3E" />
+
+  <!-- Tailwind CSS Play CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- React 18 & ReactDOM UMD -->
+  <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel Standalone for in-browser JSX -->
+  <script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-100">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    // --- Inline SVG Icon Components (Zero External Dependencies) ---
+    const SvgIcon = ({ children, className = "w-5 h-5" }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+      >
+        {children}
+      </svg>
+    );
+
+    const Icons = {
+      Recycle: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" />
+          <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12" />
+          <path d="m14 16-3 3 3 3" />
+          <path d="M8.293 13.596 7.196 9.5 3.1 10.598" />
+          <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843" />
+          <path d="m13.378 9.633 4.096 1.098 1.097-4.096" />
+        </SvgIcon>
+      ),
+      Trash2: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M3 6h18" />
+          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+          <line x1="10" x2="10" y1="11" y2="17" />
+          <line x1="14" x2="14" y1="11" y2="17" />
+        </SvgIcon>
+      ),
+      Leaf: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
+        </SvgIcon>
+      ),
+      AlertTriangle: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </SvgIcon>
+      ),
+      MapPin: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </SvgIcon>
+      ),
+      Search: ({ className }) => (
+        <SvgIcon className={className}>
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </SvgIcon>
+      ),
+      Camera: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
+        </SvgIcon>
+      ),
+      CheckCircle2: ({ className }) => (
+        <SvgIcon className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </SvgIcon>
+      ),
+      XCircle: ({ className }) => (
+        <SvgIcon className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="m15 9-6 6" />
+          <path d="m9 9 6 6" />
+        </SvgIcon>
+      ),
+      Info: ({ className }) => (
+        <SvgIcon className={className}>
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </SvgIcon>
+      ),
+      History: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l4 2" />
+        </SvgIcon>
+      ),
+      BookOpen: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+        </SvgIcon>
+      ),
+      Wrench: ({ className }) => (
+        <SvgIcon className={className}>
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+        </SvgIcon>
+      ),
+      WifiOff: ({ className }) => (
+        <SvgIcon className={className}>
+          <line x1="2" x2="22" y1="2" y2="22" />
+          <path d="M8.5 16.5a5 5 0 0 1 7 0" />
+          <path d="M2 8.82a15 15 0 0 1 4.17-2.65" />
+          <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76" />
+          <path d="M16.85 11.25a10 10 0 0 1 2.22 1.68" />
+          <path d="M5 12.86a10 10 0 0 1 5.17-2.89" />
+          <line x1="12" x2="12.01" y1="20" y2="20" />
+        </SvgIcon>
+      ),
+    };
+
+    // --- Brookline, MA Official DPW Rules Database ---
+    const BROOKLINE_ITEMS = [
+      {
+        name: "Paper Coffee Cup",
+        keywords: ["coffee cup", "paper cup", "starbucks cup", "dunkin cup", "hot cup", "cold paper cup"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart",
+        reason: "Brookline accepts clean, empty paper hot and cold beverage cups in single-stream recycling.",
+        prep: [
+          "Empty all remaining liquid.",
+          "Remove plastic lid — clear/white #1/#2/#5 lids can go in the Blue Cart; black plastic lids go in Trash.",
+          "Place loose in the Blue Cart (never inside a plastic bag)."
+        ]
+      },
+      {
+        name: "Black Plastic Container / Takeout Tray",
+        keywords: ["black plastic", "takeout container", "sushi tray", "black lid", "black takeout"],
+        verdict: "trash",
+        bin: "Trash Cart",
+        reason: "Optical NIR scanners at Massachusetts sorting facilities cannot detect carbon-black pigment, so black plastics contaminate recycling bales.",
+        prep: [
+          "Empty food scraps (compost scraps if subscribed to curbside/drop-off compost).",
+          "Dispose of black plastic bases and lids in regular household trash."
+        ]
+      },
+      {
+        name: "Pizza Box",
+        keywords: ["pizza box", "pizza cardboard", "greasy box"],
+        verdict: "split",
+        bin: "Clean Lid → Blue Cart | Greasy Bottom → Compost / Trash",
+        reason: "Clean corrugated cardboard is recyclable, while cheese and heavy grease ruin paper pulp.",
+        prep: [
+          "Tear off the clean, unstained top lid and flatten it for the Blue Cart.",
+          "Put the grease-soaked bottom half in backyard/curbside compost or regular trash."
+        ]
+      },
+      {
+        name: "Plastic Grocery Bag / Film Wrap",
+        keywords: ["plastic bag", "grocery bag", "bubble wrap", "shipping envelope", "amazon mailer", "plastic wrap", "case wrap", "cereal liner"],
+        verdict: "dropoff",
+        bin: "Retail Store Drop-Off (Do NOT put in Blue Cart)",
+        reason: "Soft plastic film tangles around sorting gears at the Materials Recovery Facility.",
+        prep: [
+          "Keep clean and dry.",
+          "Bring to participating grocery/retail drop-off bins (e.g., Star Market, Trader Joe's, Target).",
+          "Never bag your recyclables in plastic bags."
+        ]
+      },
+      {
+        name: "Cardboard Box",
+        keywords: ["cardboard", "amazon box", "shipping box", "cereal box", "paperboard", "tissue box"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart",
+        reason: "Corrugated cardboard and paperboard boxes are core Blue Cart materials.",
+        prep: [
+          "Remove plastic air pillows, bubble wrap, and Styrofoam.",
+          "Flatten boxes completely so they fit inside the cart with the lid closed.",
+          "Small amounts of packing tape and shipping labels are okay."
+        ]
+      },
+      {
+        name: "Aluminum Can / Tin Food Can",
+        keywords: ["aluminum can", "soda can", "beer can", "tin can", "soup can", "metal can", "foil tray"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart",
+        reason: "Metal food and beverage cans (plus clean disposable aluminum baking trays) are endlessly recyclable.",
+        prep: [
+          "Empty and give a quick rinse to remove food residue.",
+          "Do not crush aluminum cans flat if avoidable (3D shapes sort better on optical/eddy-current lines)."
+        ]
+      },
+      {
+        name: "Glass Bottle or Jar",
+        keywords: ["glass bottle", "glass jar", "wine bottle", "beer bottle", "pasta sauce jar", "jam jar"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart",
+        reason: "Clear, brown, and green food/beverage glass bottles and jars are accepted in the Blue Cart.",
+        prep: [
+          "Empty and rinse clean.",
+          "Metal lids can be separated and placed loose in the Blue Cart.",
+          "Note: Drinking glasses, Pyrex, mirrors, and window glass are NOT recyclable—put in Trash."
+        ]
+      },
+      {
+        name: "Clear / Colored Plastic Bottle, Jug, or Tub",
+        keywords: ["plastic bottle", "water bottle", "milk jug", "detergent bottle", "yogurt cup", "yogurt tub", "shampoo bottle", "soda bottle", "clamshell", "berry container"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart",
+        reason: "Rigid food, beverage, and household plastic containers (bottles, jugs, jars, tubs, clear clamshells) are accepted.",
+        prep: [
+          "Empty and rinse out food/soap.",
+          "Replace plastic caps onto empty bottles before recycling (loose caps fall through sorting screens)."
+        ]
+      },
+      {
+        name: "Styrofoam / Foam Packaging",
+        keywords: ["styrofoam", "foam cup", "packing peanuts", "foam tray", "meat tray", "egg carton foam", "expanded polystyrene"],
+        verdict: "trash",
+        bin: "Trash Cart",
+        reason: "Expanded polystyrene (Styrofoam) breaks into micro-beads and is banned from Brookline Blue Carts.",
+        prep: [
+          "Bag loose packing peanuts before placing in Trash so they don't blow away on collection day.",
+          "Check local shipping stores (e.g., UPS Store) if they accept clean block foam or peanuts for reuse."
+        ]
+      },
+      {
+        name: "Lithium-Ion / Rechargeable Battery",
+        keywords: ["battery", "batteries", "lithium", "rechargeable", "phone battery", "laptop battery", "button cell"],
+        verdict: "hazardous",
+        bin: "Brookline Hazardous Waste / Hardware Store Drop-Off",
+        reason: "Fire hazard! Rechargeable and lithium batteries spark fires in collection trucks and sorting plants.",
+        prep: [
+          "Tape the terminal ends with clear or electrical tape.",
+          "Drop off at Brookline Household Hazardous Waste (815 Newton St, seasonal Tuesdays) or retail battery bins (Home Depot, Staples)."
+        ]
+      },
+      {
+        name: "Single-Use Alkaline Battery (AA, AAA, 9V)",
+        keywords: ["alkaline", "aa battery", "aaa battery", "9v", "duracell", "energizer"],
+        verdict: "trash",
+        bin: "Trash Cart (Modern Alkaline Only)",
+        reason: "Modern alkaline batteries no longer contain mercury and are safe for regular household trash in Massachusetts.",
+        prep: [
+          "Tape the ends of 9V batteries to prevent short-circuiting.",
+          "Do NOT put any batteries in the Blue Recycling Cart."
+        ]
+      },
+      {
+        name: "Clothes, Shoes & Textiles",
+        keywords: ["clothes", "shirt", "pants", "shoes", "linens", "towels", "fabric", "socks", "jacket", "curtains"],
+        verdict: "dropoff",
+        bin: "Textile Drop-Off Bin / Curbside Pickup (Banned from Trash)",
+        reason: "Massachusetts waste bans prohibit textiles from household trash—even torn or stained items are recycled into insulation/rags.",
+        prep: [
+          "Wash and dry items completely (wet or moldy textiles must go in Trash).",
+          "Place in clean, tied bags at Brookline school/municipal textile bins or schedule a free Helpsy pickup."
+        ]
+      },
+      {
+        name: "Milk / Juice Carton (Tetra Pak)",
+        keywords: ["milk carton", "juice box", "soup carton", "broth carton", "oat milk carton", "tetra pak"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart",
+        reason: "Gable-top refrigerated cartons and shelf-stable aseptic cartons are accepted in Brookline recycling.",
+        prep: [
+          "Empty completely and give a quick rinse.",
+          "Remove plastic straws (Trash) and leave plastic screw caps attached."
+        ]
+      },
+      {
+        name: "Coffee Grounds, Food Scraps & Bones",
+        keywords: ["food scraps", "coffee grounds", "banana peel", "vegetable scraps", "meat", "bones", "eggshells", "leftovers"],
+        verdict: "compost",
+        bin: "Compost (Curbside Subscription, Drop-Off, or Backyard)",
+        reason: "Food waste makes up ~30% of residential trash and turns into nutrient-rich soil when composted.",
+        prep: [
+          "Use Brookline's municipal food waste drop-off sites or a local curbside compost service (e.g., Black Earth Compost).",
+          "If not composting, dispose of in regular Trash (never in yard waste bags or Blue Cart)."
+        ]
+      },
+      {
+        name: "CFL / Fluorescent Light Bulb",
+        keywords: ["cfl", "fluorescent", "light bulb", "tube light"],
+        verdict: "hazardous",
+        bin: "Hardware Store / Municipal Drop-Off",
+        reason: "Fluorescent bulbs contain small amounts of mercury vapor and must not be crushed in trash trucks.",
+        prep: [
+          "Keep intact in original packaging or wrap carefully to prevent breakage.",
+          "Drop off at Brookline Municipal Service Center (870 Hammond St) or Home Depot/Lowe's."
+        ]
+      },
+      {
+        name: "LED or Incandescent Light Bulb",
+        keywords: ["led bulb", "incandescent", "halogen bulb"],
+        verdict: "trash",
+        bin: "Trash Cart",
+        reason: "Standard LED and incandescent bulbs do not contain mercury and cannot be melted with bottle glass.",
+        prep: [
+          "Wrap broken glass in paper or cardboard before placing in Trash."
+        ]
+      },
+      {
+        name: "Aerosol Can (Empty)",
+        keywords: ["aerosol", "spray can", "whipped cream can", "hairspray", "cooking spray"],
+        verdict: "recycle",
+        bin: "Blue Recycling Cart (Only if Completely Empty)",
+        reason: "Empty steel/aluminum aerosol cans are recyclable metal; pressurized cans with product left are hazardous.",
+        prep: [
+          "Ensure the can is completely empty and depressurized (do not puncture).",
+          "Remove plastic spray caps and place the empty metal can in the Blue Cart.",
+          "If partially full of paint/chemicals, bring to Hazardous Waste (815 Newton St)."
+        ]
+      },
+      {
+        name: "Chip Bag / Foil Pouch / Candy Wrapper",
+        keywords: ["chip bag", "snack bag", "candy wrapper", "granola wrapper", "juice pouch", "capri sun", "pet food bag"],
+        verdict: "trash",
+        bin: "Trash Cart",
+        reason: "Multi-layer metallized plastic films cannot be separated into pure plastic or aluminum streams.",
+        prep: [
+          "Dispose of in regular household Trash."
+        ]
+      },
+      {
+        name: "Rigid Plastic Toy / Storage Bin / Laundry Basket",
+        keywords: ["toy", "storage bin", "laundry basket", "plastic bucket", "flower pot", "hanger", "cutting board"],
+        verdict: "trash",
+        bin: "Trash Cart (or Donate if Usable)",
+        reason: "Curbside recycling only accepts packaging containers (bottles, jugs, jars, tubs)—bulky rigid plastics use different resins.",
+        prep: [
+          "Donate intact toys, bins, and hangers locally.",
+          "Broken rigid plastics go in regular Trash (or bulky item pickup if oversized)."
+        ]
+      },
+      {
+        name: "Paper Napkin, Paper Towel & Tissue",
+        keywords: ["napkin", "paper towel", "tissue", "kleenex", "paper plate"],
+        verdict: "compost",
+        bin: "Compost or Trash (Do NOT put in Blue Cart)",
+        reason: "Paper fibers in napkins and tissues are too short to be re-pulped and are usually soiled with food.",
+        prep: [
+          "Put unbleached/food-soiled paper towels and napkins in Compost.",
+          "If soiled with cleaning chemicals or bodily fluids, put in Trash."
+        ]
+      },
+      {
+        name: "Propane Tank / Camping Fuel Canister",
+        keywords: ["propane", "butane", "camping gas", "helium tank", "gas cylinder"],
+        verdict: "hazardous",
+        bin: "Brookline Hazardous Waste / Tank Exchange (Banned from Carts)",
+        reason: "Pressurized cylinders cause severe explosions inside compaction trucks and incinerators.",
+        prep: [
+          "Exchange 20 lb grill tanks at hardware/grocery stores.",
+          "Bring 1 lb camping canisters or helium tanks to Brookline Hazardous Waste (815 Newton St)."
+        ]
+      },
+      {
+        name: "Electronics / Laptop / Phone / Cables",
+        keywords: ["electronics", "laptop", "computer", "phone", "charger", "cable", "cord", "tv", "monitor", "printer"],
+        verdict: "dropoff",
+        bin: "Brookline Transfer Station / E-Waste Drop-Off",
+        reason: "Electronics contain valuable metals and toxic lead/cadmium components banned from Massachusetts landfills.",
+        prep: [
+          "Wipe personal data from devices.",
+          "Bring to Brookline Municipal Service Center (870 Hammond St) e-waste drop-off or Staples/Best Buy recycling."
+        ]
+      },
+      {
+        name: "Prescription & OTC Medications",
+        keywords: ["medication", "medicine", "pills", "prescription", "drugs", "syrup"],
+        verdict: "dropoff",
+        bin: "Brookline Police Station Kiosk (350 Washington St)",
+        reason: "Flushing or trashing medications contaminates waterways and poses accidental poisoning risks.",
+        prep: [
+          "Drop off unwanted pills/liquids at the 24/7 secure kiosk in the Brookline Police Station lobby (350 Washington St).",
+          "Empty, rinsed plastic pill bottles (with labels removed) can go in the Blue Cart."
+        ]
+      }
+    ];
+
+    const VERDICT_CONFIG = {
+      recycle: {
+        label: "RECYCLE (Blue Cart)",
+        badgeBg: "bg-blue-600 text-white",
+        cardBg: "bg-blue-50/90 border-blue-200",
+        accentText: "text-blue-900",
+        Icon: Icons.Recycle
+      },
+      trash: {
+        label: "TRASH (Regular Cart)",
+        badgeBg: "bg-slate-800 text-white",
+        cardBg: "bg-slate-100/90 border-slate-300",
+        accentText: "text-slate-900",
+        Icon: Icons.Trash2
+      },
+      compost: {
+        label: "COMPOST (or Trash)",
+        badgeBg: "bg-emerald-600 text-white",
+        cardBg: "bg-emerald-50/90 border-emerald-200",
+        accentText: "text-emerald-950",
+        Icon: Icons.Leaf
+      },
+      dropoff: {
+        label: "SPECIAL DROP-OFF",
+        badgeBg: "bg-amber-600 text-white",
+        cardBg: "bg-amber-50/90 border-amber-200",
+        accentText: "text-amber-950",
+        Icon: Icons.MapPin
+      },
+      hazardous: {
+        label: "HAZARDOUS WASTE",
+        badgeBg: "bg-rose-600 text-white",
+        cardBg: "bg-rose-50/90 border-rose-200",
+        accentText: "text-rose-950",
+        Icon: Icons.AlertTriangle
+      },
+      split: {
+        label: "SEPARATE PARTS",
+        badgeBg: "bg-indigo-600 text-white",
+        cardBg: "bg-indigo-50/90 border-indigo-200",
+        accentText: "text-indigo-950",
+        Icon: Icons.Info
+      }
+    };
+
+    const QUICK_CHIPS = [
+      "Paper Coffee Cup",
+      "Black Plastic Container",
+      "Pizza Box",
+      "Plastic Grocery Bag",
+      "Styrofoam",
+      "Lithium Battery",
+      "Milk Carton",
+      "Clothes"
+    ];
+
+    function BrooklineWasteWizard() {
+      const [activeTab, setActiveTab] = useState("type"); // "type" | "scan" | "guide"
+      const [query, setQuery] = useState("");
+      const [selectedResult, setSelectedResult] = useState(null);
+      const [history, setHistory] = useState([]);
+      const [isOffline, setIsOffline] = useState(!navigator.onLine);
+
+      useEffect(() => {
+        const handleOnline = () => setIsOffline(false);
+        const handleOffline = () => setIsOffline(true);
+        window.addEventListener("online", handleOnline);
+        window.addEventListener("offline", handleOffline);
+        return () => {
+          window.removeEventListener("online", handleOnline);
+          window.removeEventListener("offline", handleOffline);
+        };
+      }, []);
+
+      const filteredSuggestions = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return [];
+        return BROOKLINE_ITEMS.filter(
+          (item) =>
+            item.name.toLowerCase().includes(q) ||
+            item.keywords.some((kw) => kw.includes(q) || q.includes(kw))
+        ).slice(0, 6);
+      }, [query]);
+
+      const recordResult = (item) => {
+        setSelectedResult(item);
+        setHistory((prev) => {
+          const filtered = prev.filter((h) => h.name !== item.name);
+          return [item, ...filtered].slice(0, 5);
+        });
+      };
+
+      const handleTextLookup = (searchStr) => {
+        const q = (searchStr ?? query).trim().toLowerCase();
+        if (!q) return;
+
+        const match =
+          BROOKLINE_ITEMS.find((item) => item.name.toLowerCase() === q) ||
+          BROOKLINE_ITEMS.find(
+            (item) =>
+              item.name.toLowerCase().includes(q) ||
+              item.keywords.some((kw) => q.includes(kw) || kw.includes(q))
+          );
+
+        if (match) {
+          recordResult(match);
+        } else {
+          recordResult({
+            name: searchStr ?? query,
+            verdict: "trash",
+            bin: "When in Doubt, Throw It Out (or Check Brookline DPW)",
+            reason: `"${searchStr ?? query}" is not on Brookline's accepted single-stream Blue Cart list. Unaccepted items cause contamination fines at the sorting facility.`,
+            prep: [
+              "Do not place unverified items in the Blue Recycling Cart.",
+              "Check if it is clean paper/cardboard, an empty metal can, glass bottle/jar, or rigid plastic bottle/jug/tub.",
+              "Call Brookline DPW at 617-730-2156 for bulky or unusual items."
+            ]
+          });
+        }
+      };
+
+      const verdictMeta = selectedResult
+        ? VERDICT_CONFIG[selectedResult.verdict] || VERDICT_CONFIG.trash
+        : null;
+      const VerdictIcon = verdictMeta?.Icon;
+
+      return (
+        <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-14">
+          {/* Header */}
+          <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-20">
+            <div className="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="bg-blue-600 p-2 rounded-xl shadow-inner">
+                  <Icons.Recycle className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-lg font-bold tracking-tight leading-tight">
+                    Brookline Waste Wizard (Built with Gemini)
+                  </h1>
+                  <p className="text-xs text-slate-400">
+                    <a href="https://recyclesmartma.org/results-materials/#">Quick access to official website</a>                  
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {isOffline ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium bg-emerald-950 text-emerald-300 px-2.5 py-1 rounded-full border border-emerald-800">
+                    <Icons.WifiOff className="w-3.5 h-3.5" />
+                    Offline Ready
+                  </span>
+                ) : (
+                  <span className="text-xs font-medium bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full border border-slate-700">
+                    Loose in Blue Cart
+                  </span>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-3xl mx-auto px-4 pt-6 space-y-6">
+            {/* Mode Switcher */}
+            <div className="grid grid-cols-3 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
+              <button
+                onClick={() => setActiveTab("type")}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === "type"
+                    ? "bg-white text-blue-700 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icons.Search className="w-4 h-4" />
+                Type Item
+              </button>
+              <button
+                onClick={() => setActiveTab("scan")}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === "scan"
+                    ? "bg-white text-blue-700 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icons.Camera className="w-4 h-4" />
+                <span>Scan Photo</span>
+                <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                  Dev
+                </span>
+              </button>
+              <button
+                onClick={() => setActiveTab("guide")}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all ${
+                  activeTab === "guide"
+                    ? "bg-white text-blue-700 shadow-sm"
+                    : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                <Icons.BookOpen className="w-4 h-4" />
+                Cheat Sheet
+              </button>
+            </div>
+
+            {/* TAB 1: TYPE ITEM */}
+            {activeTab === "type" && (
+              <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                    What are you throwing away?
+                  </label>
+                  <div className="relative flex gap-2">
+                    <div className="relative flex-1">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+                        <Icons.Search className="w-5 h-5" />
+                      </span>
+                      <input
+                        type="text"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleTextLookup();
+                        }}
+                        placeholder="e.g., coffee cup, black takeout container, pizza box..."
+                        className="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+                      />
+                    </div>
+                    <button
+                      onClick={() => handleTextLookup()}
+                      className="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition shrink-0"
+                    >
+                      Check
+                    </button>
+                  </div>
+
+                  {/* Autocomplete Dropdown */}
+                  {filteredSuggestions.length > 0 && (
+                    <div className="mt-2 bg-white border border-slate-200 rounded-xl shadow-md divide-y divide-slate-100 overflow-hidden">
+                      {filteredSuggestions.map((item) => {
+                        const meta = VERDICT_CONFIG[item.verdict];
+                        return (
+                          <button
+                            key={item.name}
+                            onClick={() => {
+                              setQuery(item.name);
+                              recordResult(item);
+                            }}
+                            className="w-full px-4 py-2.5 text-left hover:bg-slate-50 flex items-center justify-between gap-3 transition"
+                          >
+                            <span className="text-sm font-medium text-slate-800">
+                              {item.name}
+                            </span>
+                            <span
+                              className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${meta.badgeBg}`}
+                            >
+                              {meta.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Quick Chips */}
+                <div>
+                  <p className="text-xs font-medium text-slate-500 mb-2">
+                    Commonly confused items in Brookline:
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {QUICK_CHIPS.map((chip) => (
+                      <button
+                        key={chip}
+                        onClick={() => {
+                          setQuery(chip);
+                          handleTextLookup(chip);
+                        }}
+                        className="text-xs bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 px-3 py-1.5 rounded-full font-medium transition"
+                      >
+                        {chip}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* TAB 2: SCAN PHOTO (UNDER DEVELOPMENT) */}
+            {activeTab === "scan" && (
+              <section className="bg-white rounded-2xl border border-slate-200 p-8 shadow-sm text-center space-y-4">
+                <div className="w-14 h-14 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto">
+                  <Icons.Wrench className="w-7 h-7" />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <span className="inline-block text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">
+                    Under Development
+                  </span>
+                  <h2 className="text-lg font-bold text-slate-900 pt-1">
+                    Camera & Photo Scanning
+                  </h2>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    Visual item identification is currently under development so the dashboard can operate 100% offline with zero external API dependencies.
+                  </p>
+                </div>
+                <div className="pt-2">
+                  <button
+                    onClick={() => setActiveTab("type")}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl transition"
+                  >
+                    <Icons.Search className="w-4 h-4" />
+                    Search by Item Name Instead
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {/* TAB 3: BROOKLINE CHEAT SHEET */}
+            {activeTab === "guide" && (
+              <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+                <div className="border-b border-slate-100 pb-3">
+                  <h2 className="text-base font-bold text-slate-900">
+                    Brookline Blue Cart Quick Rules
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Single-stream recycling — always place items LOOSE (never bagged).
+                  </p>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-blue-800 font-bold text-sm">
+                      <Icons.CheckCircle2 className="w-4 h-4" />
+                      YES — Blue Cart
+                    </div>
+                    <ul className="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+                      <li>Empty, rinsed metal food & beverage cans</li>
+                      <li>Plastic bottles, jugs, jars, tubs & clear clamshells</li>
+                      <li>Glass bottles & jars (rinsed, lids separated)</li>
+                      <li>Paper hot coffee cups & cold drink cups</li>
+                      <li>Flattened cardboard, paperboard, mail & magazines</li>
+                      <li>Milk, juice, and soup cartons (Tetra Pak)</li>
+                    </ul>
+                  </div>
+
+                  <div className="bg-rose-50/70 border border-rose-200 rounded-xl p-4 space-y-2">
+                    <div className="flex items-center gap-2 text-rose-800 font-bold text-sm">
+                      <Icons.XCircle className="w-4 h-4" />
+                      NO — Keep Out of Blue Cart
+                    </div>
+                    <ul className="text-xs text-slate-700 space-y-1.5 list-disc pl-4">
+                      <li>
+                        <strong>Plastic bags & film</strong> (never bag recyclables!)
+                      </li>
+                      <li>
+                        <strong>Black plastic</strong> takeout containers & lids
+                      </li>
+                      <li>
+                        <strong>Styrofoam</strong> cups, trays & packing peanuts
+                      </li>
+                      <li>Food waste, greasy pizza boxes, napkins & tissues</li>
+                      <li>Batteries, propane canisters & electronics</li>
+                      <li>Bulky rigid plastics (toys, buckets, laundry baskets)</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="bg-slate-100 rounded-xl p-3.5 text-xs text-slate-700 space-y-1">
+                  <p className="font-semibold text-slate-900">Local Drop-Off Contacts:</p>
+                  <p>
+                    • <strong>Hazardous Waste (815 Newton St):</strong> Seasonal Tuesdays (May–Oct), 7:30 AM – 12:30 PM.
+                  </p>
+                  <p>
+                    • <strong>Municipal Service Center (870 Hammond St):</strong> E-waste, CFLs, and bulky items (617-879-4900).
+                  </p>
+                  <p>
+                    • <strong>Brookline DPW Info:</strong> 617-730-2156 • dpwinfo@brooklinema.gov
+                  </p>
+                </div>
+              </section>
+            )}
+
+            {/* VERDICT RESULT CARD */}
+            {selectedResult && activeTab === "type" && (
+              <section
+                className={`rounded-2xl border-2 p-5 shadow-sm transition-all ${verdictMeta.cardBg}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide uppercase px-3 py-1 rounded-full ${verdictMeta.badgeBg}`}
+                    >
+                      <VerdictIcon className="w-3.5 h-3.5" />
+                      {verdictMeta.label}
+                    </span>
+                    <h2 className={`text-xl font-bold pt-1 ${verdictMeta.accentText}`}>
+                      {selectedResult.name}
+                    </h2>
+                    <p className="text-xs font-semibold text-slate-600">
+                      Destination: {selectedResult.bin}
+                    </p>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-sm text-slate-800 leading-relaxed">
+                  {selectedResult.reason}
+                </p>
+
+                {selectedResult.prep && selectedResult.prep.length > 0 && (
+                  <div className="mt-4 bg-white/80 rounded-xl p-3.5 border border-black/5">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                      How to Prepare It
+                    </p>
+                    <ul className="space-y-1.5">
+                      {selectedResult.prep.map((step, i) => (
+                        <li
+                          key={i}
+                          className="text-sm text-slate-800 flex items-start gap-2"
+                        >
+                          <span className="font-bold text-blue-600 mt-0.5">•</span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* RECENT HISTORY */}
+            {history.length > 0 && activeTab === "type" && (
+              <section className="space-y-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 px-1">
+                  <Icons.History className="w-3.5 h-3.5" />
+                  Recent Lookups
+                </div>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {history.map((item) => {
+                    const meta = VERDICT_CONFIG[item.verdict] || VERDICT_CONFIG.trash;
+                    return (
+                      <button
+                        key={item.name}
+                        onClick={() => {
+                          setQuery(item.name);
+                          setSelectedResult(item);
+                        }}
+                        className="bg-white border border-slate-200 hover:border-blue-300 rounded-xl px-3.5 py-2.5 text-left flex items-center justify-between gap-2 transition"
+                      >
+                        <span className="text-sm font-medium text-slate-800 truncate">
+                          {item.name}
+                        </span>
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${meta.badgeBg}`}
+                        >
+                          {meta.label.split(" ")[0]}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<BrooklineWasteWizard />);
+  </script>
+
+  <!-- Register Service Worker for Offline Caching -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
