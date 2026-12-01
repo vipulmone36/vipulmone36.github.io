@@ -77,6 +77,13 @@ button {
   cursor: pointer;
 }
 
+.scraper {
+  font: inherit;
+  background: none;
+  color: var(--mainbox);
+  font-size: 0px;
+}
+
 input, textarea {
   display: block;
   width: 100%;
